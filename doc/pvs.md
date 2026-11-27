@@ -52,7 +52,19 @@ The sum of this array may differ from `GOODFRAMES` if frames with an invalid per
 ::::
 :::
 
-:::{dropdown} μAh readbacks
+:::{dropdown} Beam current readbacks
+
+### `BEAMCURRENT` / `RAWBEAMCURRENT`
+
+μA measured by the data-acquisition system. This is derived from the μAh counters in recent frames, using
+the frame timestamps and PPP as transmitted by the streaming control board.
+
+`BEAMCURRENT` includes only good frames, `RAWBEAMCURRENT` includes raw frames.
+
+This is derived from per-frame data, so an instrument running at a reduced frame rate will see a corresponding reduction
+in `BEAMCURRENT`. For example, on TS1 which nominally receives 40 good frames per second, a TS1 instrument running at
+10 Hz should expect to see {math}`1/4` of the TS1 beam current reported by the accelerator control system.
+
 ### `GOODUAH` / `RAWUAH`
 
 Accumulated micro-amp-hours in the current run.
@@ -214,6 +226,7 @@ Mebibytes of event messages (e.g. `ev44` schema) processed during the current ru
 ### `EVENTMODEDATARATE`
 
 The average data rate of event messages in the current run in `MiB/s`. This includes vetoed messages.
+
 :::
 
 :::{dropdown} Processing latencies
