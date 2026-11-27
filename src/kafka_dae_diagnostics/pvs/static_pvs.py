@@ -44,6 +44,9 @@ def static_pv_provider(prefix: str, data: Data) -> StaticProvider:
     static_provider.add(f"{prefix}GOODUAH_PD", static_pvs.good_uah_pd)
     static_provider.add(f"{prefix}RAWUAH_PD", static_pvs.raw_uah_pd)
 
+    static_provider.add(f"{prefix}BEAMCURRENT", static_pvs.beam_current)
+    static_provider.add(f"{prefix}RAWBEAMCURRENT", static_pvs.raw_beam_current)
+
     static_provider.add(f"{prefix}NUMPERIODS", static_pvs.num_periods)
     static_provider.add(f"{prefix}NUMSPECTRA", static_pvs.num_spectra)
     static_provider.add(f"{prefix}NUMTIMECHANNELS", static_pvs.num_time_channels)
@@ -209,6 +212,24 @@ class StaticPVs:
             initial={
                 "value": data.raw_uah,
                 "display.units": "uAh",
+                "display.precision": 3,
+            },
+        )
+
+        self.beam_current = SharedPV(
+            nt=NTScalar(display=True, form=True),
+            initial={
+                "value": data.beam_current,
+                "display.units": "uA",
+                "display.precision": 3,
+            },
+        )
+
+        self.raw_beam_current = SharedPV(
+            nt=NTScalar(display=True, form=True),
+            initial={
+                "value": data.raw_beam_current,
+                "display.units": "uA",
                 "display.precision": 3,
             },
         )
@@ -497,6 +518,9 @@ class StaticPVs:
         self.raw_uah.post(data.raw_uah, timestamp=now)
         self.good_uah_pd.post(data.good_uah_pd, timestamp=now)
         self.raw_uah_pd.post(data.raw_uah_pd, timestamp=now)
+
+        self.beam_current.post(data.beam_current, timestamp=now)
+        self.raw_beam_current.post(data.raw_beam_current, timestamp=now)
 
         self.num_periods.post(data.num_periods, timestamp=now)
         self.num_spectra.post(data.num_spectra, timestamp=now)
