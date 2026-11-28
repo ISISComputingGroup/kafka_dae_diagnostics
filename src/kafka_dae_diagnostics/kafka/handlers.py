@@ -17,7 +17,7 @@ from streaming_data_types.exceptions import ShortBufferException
 from streaming_data_types.utils import get_schema
 
 from kafka_dae_diagnostics._kdaediag_rs import bin_events_into_spectrum
-from kafka_dae_diagnostics.data import Data, FrameMetaData, ProtonCharge
+from kafka_dae_diagnostics.data import Data, FrameMetaData
 
 logger = logging.getLogger(__name__)
 
@@ -185,12 +185,6 @@ def handle_pu00(data: Data, msg: NonEmptyMessage) -> None:
     data.most_recent_kafka_timestamp = pu00_timestamp_s
     data.event_processing_lag = max(time.time() - pu00_timestamp_s, 0)
 
-    data.recent_proton_charges.append(
-        ProtonCharge(
-            proton_charge_uah=proton_charge, time_s=pu00_timestamp_s, is_good=not is_vetoed
-        )
-    )
-
 
 def handle_run_info_messages(
     run_info_messages: list[Message], data: Data, event_consumer: Consumer
@@ -312,8 +306,6 @@ def handle_pl72(data: Data, msg: NonEmptyMessage, event_consumer: Consumer) -> N
     data.raw_frames = 0
     data.good_frames = 0
     data.running = True
-
-    data.recent_proton_charges.clear()
 
 
 def handle_6s4t(data: Data, msg: NonEmptyMessage) -> None:

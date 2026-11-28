@@ -1,6 +1,5 @@
 """Data being served by this IOC."""
 
-import collections
 import dataclasses
 import enum
 import threading
@@ -44,15 +43,6 @@ class FrameMetaData:
 
 
 @dataclasses.dataclass
-class ProtonCharge:
-    """Proton charge for a frame."""
-
-    time_s: float
-    proton_charge_uah: float
-    is_good: bool
-
-
-@dataclasses.dataclass
 class Data:
     """A mutable object describing the data being served by this IOC."""
 
@@ -91,56 +81,29 @@ class Data:
     Binning start (nanoseconds), takes effect on next run start.
     """
 
-    recent_proton_charges: collections.deque[ProtonCharge] = field(
-        default_factory=lambda: collections.deque(maxlen=250)
-    )
-
-    def _beam_current(self, include_vetoed_frames: bool) -> float:
-        if self.seconds_since_last_event_message > self.stale_event_timeout_s:
-            return 0.0
-
-        t = time.time()
-
-        frames = [
-            p
-            for p in self.recent_proton_charges
-            # Disregard old frames and frames from the future (which may be the result of
-            # dodgy GPS timestamps, and would skew the rate calculation).
-            # Also disregard very recent frames, as depending on how Kafka delivers those
-            # frames to us, we may have received a later frame from one partition before
-            # an earlier frame from another partition.
-            if t - self.stale_event_timeout_s <= p.time_s <= t
-        ]
-
-        if len(frames) <= 1:
-            # Not enough valid frames to calculate a rate; report zero
-            return 0.0
-
-        max_proton_charge_time = max(p.time_s for p in frames)
-        min_proton_charge_time = min(p.time_s for p in frames)
-
-        if min_proton_charge_time == max_proton_charge_time:
-            # All the frames arrived at one time?
-            # No meaningful rate.
-            return 0.0
-
-        total_uah = sum(p.proton_charge_uah for p in frames if p.is_good or include_vetoed_frames)
-
-        # Fencepost problem.
-        total_uah *= (len(frames) - 1) / len(frames)
-
-        return (total_uah * 3600.0) / (max_proton_charge_time - min_proton_charge_time)
+    _last_beamcurrent_uah_reading: float = 0.0
+    _last_beamcurrent_uah_reading_time: float = field(default_factory=time.time)
+    good_ua: float = 0.0
 
     @property
     def beam_current(self) -> float:
         """Beam current seen by the acquisition system, in units of uA.
 
-        This is an average over recent frames; if no frames have been
-        received recently, it will report zero.
-
         This excludes vetoed frames.
         """
-        return self._beam_current(include_vetoed_frames=False)
+        if self.event_processing_lag > self.stale_event_timeout_s:
+            # Catching up (e.g. during a replay) - no live value.
+            return 0.0
+
+        t = time.time()
+        if t > self._last_beamcurrent_uah_reading_time + 5:
+            uah = max(self.good_uah - self._last_beamcurrent_uah_reading, 0)
+            time_s = t - self._last_beamcurrent_uah_reading_time
+            self.good_ua = uah * 3600 / time_s
+            self._last_beamcurrent_uah_reading_time = t
+            self._last_beamcurrent_uah_reading = self.good_uah
+
+        return self.good_ua
 
     @property
     def raw_beam_current(self) -> float:
@@ -151,7 +114,7 @@ class Data:
 
         This includes vetoed frames.
         """
-        return self._beam_current(include_vetoed_frames=True)
+        return 0
 
     @property
     def linear_tcb_start_us(self) -> float:
