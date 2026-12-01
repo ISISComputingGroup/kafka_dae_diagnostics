@@ -50,7 +50,7 @@ doc = [
 ]
 lint = [
   "pyright",
-  "ruff==0.17.3",
+  "ruff==0.17.6",
 ]
 test = [
   "pytest",
