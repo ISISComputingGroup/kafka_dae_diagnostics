@@ -1,9 +1,10 @@
+import time
 from unittest.mock import patch
 
 import numpy as np
 import pytest
 
-from kafka_dae_diagnostics.data import Data, RunState
+from kafka_dae_diagnostics.data import Data, ProtonCharge, RunState
 
 
 def test_mev():
@@ -173,3 +174,48 @@ def test_binning_end():
     data.linear_tcb_end_us = 400
     assert data.linear_tcb_end_us == 400
     assert data.linear_tcb_end_ns == 400_000
+
+
+def test_no_beam_current():
+    data = Data()
+    # If we have no frames, then beam current is zero.
+    assert data.beam_current == pytest.approx(0.0)
+    assert data.raw_beam_current == pytest.approx(0.0)
+
+
+def test_beam_current():
+    t = time.time()
+    data = Data()
+    for frame in range(100):
+        data.recent_proton_charges.append(
+            ProtonCharge(
+                proton_charge_uah=0.001,  # uAh per frame
+                time_s=t - frame * 0.02,  # 20ms frames, TS1-like
+                is_good=frame % 5 != 0,  # Every 5th pulse is a TS2 pulse
+            )
+        )
+
+    assert data.beam_current == pytest.approx(0.001 * 40 * 3600)  # 40Hz good frames
+    assert data.raw_beam_current == pytest.approx(0.001 * 50 * 3600)  # 50Hz raw frames
+
+    # If we haven't received new frames for a long time, beam current should be zero
+    data.most_recent_event_processing_timestamp = t - 5000
+    assert data.beam_current == pytest.approx(0.0)
+    assert data.raw_beam_current == pytest.approx(0.0)
+
+
+def test_beam_current_every_frame_at_same_time():
+    t = time.time()
+    data = Data()
+    for frame in range(100):
+        data.recent_proton_charges.append(
+            ProtonCharge(
+                proton_charge_uah=0.001,  # uAh per frame
+                time_s=t,
+                is_good=frame % 5 != 0,
+            )
+        )
+
+    # Every frame has the same timestamp. No meaningful rate.
+    assert data.beam_current == pytest.approx(0)
+    assert data.raw_beam_current == pytest.approx(0)

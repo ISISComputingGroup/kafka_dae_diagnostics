@@ -31,5 +31,7 @@ readbacks
 runInfo
 toolchain
 uAh
+μAh
+μA
 μs
 ValidationError
