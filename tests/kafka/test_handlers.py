@@ -54,6 +54,16 @@ RUN_START = serialise_pl72(
     detector_spectrum_map=DetectorSpectrumMap(detector_ids=[0], spectrum_numbers=[0], n_spectra=1),
 )
 
+RUN_START_13_PERIODS = serialise_pl72(
+    job_id="a job id",
+    filename="a file name",
+    start_time=1234 * 1_000,
+    run_name="a really nice run",
+    instrument_name="GREAT_INSTRUMENT",
+    detector_spectrum_map=DetectorSpectrumMap(detector_ids=[0], spectrum_numbers=[0], n_spectra=1),
+    n_periods=13,
+)
+
 RUN_START_NO_SPECMAP = serialise_pl72(
     job_id="a job id",
     filename="a file name",
@@ -227,8 +237,11 @@ def test_handle_runinfo_msg():
     assert not data.running
 
 
-@pytest.mark.parametrize("run_start", [RUN_START, RUN_START_NO_SPECMAP])
-def test_handle_pl72(run_start: bytes):
+@pytest.mark.parametrize(
+    ("run_start", "expected_periods"),
+    [(RUN_START, 1), (RUN_START_NO_SPECMAP, 1), (RUN_START_13_PERIODS, 13)],
+)
+def test_handle_pl72(run_start: bytes, expected_periods: int):
     data = Data(
         total_events=5,
         total_event_messages=5,
@@ -250,6 +263,7 @@ def test_handle_pl72(run_start: bytes):
     assert data.most_recent_kafka_timestamp == 1234
     assert data.start_time == 1234
     assert data.running
+    assert data.num_periods == expected_periods
 
 
 def test_handle_6s4t():

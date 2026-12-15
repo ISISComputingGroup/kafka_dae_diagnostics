@@ -1,5 +1,6 @@
 """Data being served by this IOC."""
 
+import collections
 import dataclasses
 import enum
 import threading
@@ -43,6 +44,18 @@ class FrameMetaData:
 
 
 @dataclasses.dataclass
+class ProtonCharge:
+    """Proton charge for a frame."""
+
+    time_s: float
+    """The GPS time of this proton charge, in seconds."""
+    proton_charge_uah: float
+    """The number of uAh accumulated in this frame."""
+    is_good: bool
+    """Whether this is good frame (True) or a raw/vetoed frame (False)."""
+
+
+@dataclasses.dataclass
 class Data:
     """A mutable object describing the data being served by this IOC."""
 
@@ -80,6 +93,89 @@ class Data:
     """
     Binning start (nanoseconds), takes effect on next run start.
     """
+
+    recent_proton_charges: collections.deque[ProtonCharge] = field(
+        # Use at most 250 frames for beam-current calculations.
+        # Not all of these frames are necessarily used; the beam current
+        # calculation additionally discards frames earlier than
+        # `now - stale_event_timeout_s` and frames from the future.
+        #
+        # 250 frames is 'enough' to form a reasonable 'recent' average on
+        # all instruments (at 50Hz it is 5 seconds' worth) and is reasonably
+        # fast to iterate over.
+        default_factory=lambda: collections.deque(maxlen=250)
+    )
+    """
+    Recently received proton charges, used for beam-current calculations.
+    """
+
+    def _beam_current(self, include_vetoed_frames: bool) -> float:
+        if self.seconds_since_last_event_message > self.stale_event_timeout_s:
+            # No beam / no frames
+            return 0.0
+
+        t = time.time()
+
+        frames = [
+            p
+            for p in self.recent_proton_charges
+            # Disregard old frames and frames from the future (which may be the result of
+            # dodgy GPS timestamps, and would skew the rate calculation).
+            if t - self.stale_event_timeout_s <= p.time_s <= t
+        ]
+
+        if len(frames) <= 1:
+            # Not enough valid frames to calculate a rate; report zero
+            return 0.0
+
+        max_proton_charge_time = max(p.time_s for p in frames)
+        min_proton_charge_time = min(p.time_s for p in frames)
+
+        if min_proton_charge_time == max_proton_charge_time:
+            # All the frames arrived at one time?
+            # No meaningful rate.
+            return 0.0
+
+        total_uah = sum(p.proton_charge_uah for p in frames if p.is_good or include_vetoed_frames)
+
+        # Fencepost problem: the frame timestamps are frame-start times. N frames span
+        # (N-1) intervals.
+        #
+        # For example, consider two frames:
+        # t = 1s, uAh = 0.1
+        # t = 2s, uAh = 0.1
+        #
+        # For these frames, we would detect a time span of one second and 0.2 integrated uAh.
+        #
+        # Without the fencepost correction below, this would infer a rate of
+        # (0.2 uAh / 1s) * 3600 s/h = 720 uA
+        # which is incorrect - those two frames really imply a rate of
+        # (0.1 uAh / 1s) * 3600 s/h = 360 uA
+        total_uah *= (len(frames) - 1) / len(frames)
+
+        return (total_uah * 3600.0) / (max_proton_charge_time - min_proton_charge_time)
+
+    @property
+    def beam_current(self) -> float:
+        """Beam current seen by the acquisition system, in units of μA.
+
+        This is an average over recent frames; if no frames have been
+        received recently, it will report zero.
+
+        This excludes vetoed frames.
+        """
+        return self._beam_current(include_vetoed_frames=False)
+
+    @property
+    def raw_beam_current(self) -> float:
+        """Beam current seen by the acquisition system, in units of μA.
+
+        This is an average over recent frames; if no frames have been
+        received recently, it will report zero.
+
+        This includes vetoed frames.
+        """
+        return self._beam_current(include_vetoed_frames=True)
 
     @property
     def linear_tcb_start_us(self) -> float:
