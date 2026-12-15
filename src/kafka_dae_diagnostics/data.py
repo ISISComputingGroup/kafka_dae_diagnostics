@@ -130,7 +130,19 @@ class Data:
 
         total_uah = sum(p.proton_charge_uah for p in frames if p.is_good or include_vetoed_frames)
 
-        # Fencepost problem.
+        # Fencepost problem: the frame timestamps are frame-start times. N frames span
+        # (N-1) intervals.
+        #
+        # For example, consider two frames:
+        # t = 1s, uAh = 0.1
+        # t = 2s, uAh = 0.1
+        #
+        # For these frames, we would detect a time span of one second and 0.2 integrated uAh.
+        #
+        # Without the fencepost correction below, this would infer a rate of
+        # (0.2 uAh / 1s) * 3600 s/h = 720 uA
+        # which is incorrect - those two frames really imply a rate of
+        # (0.1 uAh / 1s) * 3600 s/h = 360 uA
         total_uah *= (len(frames) - 1) / len(frames)
 
         return (total_uah * 3600.0) / (max_proton_charge_time - min_proton_charge_time)
