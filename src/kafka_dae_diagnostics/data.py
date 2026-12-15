@@ -95,6 +95,14 @@ class Data:
     """
 
     recent_proton_charges: collections.deque[ProtonCharge] = field(
+        # Use at most 250 frames for beam-current calculations.
+        # Not all of these frames are necessarily used; the beam current
+        # calculation additionally discards frames earlier than
+        # `now - stale_event_timeout_s` and frames from the future.
+        #
+        # 250 frames is 'enough' to form a reasonable 'recent' average on
+        # all instruments (at 50Hz it is 5 seconds' worth) and is reasonably
+        # fast to iterate over.
         default_factory=lambda: collections.deque(maxlen=250)
     )
     """
