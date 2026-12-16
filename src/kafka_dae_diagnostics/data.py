@@ -356,6 +356,11 @@ class Data:
         return ((self.veto_mask & (1 << np.arange(NUM_VETOS))) != 0).astype(np.int32)
 
     @property
+    def vetoing_mask(self) -> int:
+        """Integer mask of vetoes which are currently vetoing."""
+        return int.from_bytes(np.packbits(self.active_vetoes, bitorder="little"), byteorder="little")
+
+    @property
     def mev(self) -> float:
         """Number of counts (in millions of events)."""
         return self.total_events / 1_000_000
@@ -418,6 +423,14 @@ class Data:
         return max(time.time() - self.most_recent_event_processing_timestamp, 0.0)
 
     @property
+    def active_vetoes(self) -> npt.NDArray[np.bool_]:
+        """Get the currently active vetoes, dictated by the minimum vetoing percentage."""
+        return np.logical_and(
+            self.enabled_vetos_array,
+            self.veto_diagnostics.get_recent_veto_percentages() >= self.vetoing_percentage,
+        )
+
+    @property
     def run_state(self) -> RunState:
         """The current run state.
 
@@ -438,15 +451,11 @@ class Data:
             # that pipeline is 'stuck' at some level.
             return RunState.PROCESSING
         else:
-            active_vetoes = np.logical_and(
-                self.enabled_vetos_array.astype(np.bool_),
-                self.veto_diagnostics.get_recent_veto_percentages() >= self.vetoing_percentage,
-            )
-            if active_vetoes[self.pause_veto_bit_index]:
+            if self.active_vetoes[self.pause_veto_bit_index]:
                 return RunState.PAUSED
-            elif active_vetoes[self.runcontrol_veto_bit_index]:
+            elif self.active_vetoes[self.runcontrol_veto_bit_index]:
                 return RunState.WAITING
-            elif active_vetoes.any():
+            elif self.active_vetoes.any():
                 return RunState.VETOING
             else:
                 return RunState.RUNNING

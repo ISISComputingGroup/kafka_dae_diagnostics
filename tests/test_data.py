@@ -219,3 +219,17 @@ def test_beam_current_every_frame_at_same_time():
     # Every frame has the same timestamp. No meaningful rate.
     assert data.beam_current == pytest.approx(0)
     assert data.raw_beam_current == pytest.approx(0)
+
+
+@patch(
+    "kafka_dae_diagnostics.veto_diagnostics.VetoDiagnostics.get_recent_veto_percentages",
+    lambda *_, **__: np.array([50.0, 50.1, 49.9, 50.1] + [0.0] * 27 + [100.0]),
+)
+def test_vetoing_mask():
+    data = Data(veto_mask=0b10000000000000000000000000000111)
+    # Veto 0: enabled, at threshold -> vetoing
+    # Veto 1: enabled, above threshold -> vetoing
+    # Veto 2: enabled, below threshold -> not vetoing
+    # Veto 3: above threshold but not enabled -> not vetoing
+    # Veto 31: enabled, above threshold -> vetoing
+    assert data.vetoing_mask == (1 << 0) | (1 << 1) | (1 << 31)
