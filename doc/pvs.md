@@ -110,7 +110,7 @@ User-settable lower and upper time-of-flight bounds for integration of the monit
 
 ### `MONITORCOUNTS`
 
-The number of non-vetoed counts in spectrum `MONITORSPECTRUM` in the current period.
+The number of non-vetoed counts in spectrum `MONITORSPECTRUM`, integrated between `MONITORFROM` and `MONITORTO`, in the current period.
 
 :::
 
