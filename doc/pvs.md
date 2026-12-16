@@ -130,6 +130,10 @@ This PV is an array of length 32, where element `N` corresponds to a veto mask o
 This PV is an array of length 32, where element `N` corresponds to a veto mask of `1 << N`. The value will be
 `1` if the veto is enabled (either soft or hard), or `0` if the veto is disabled.
 
+### `VETO:VETOING`
+
+Integer bitmask of vetoes which are currently vetoing. This is used in the GUI to provide a visual check of what could be causing a run to be waiting.
+
 ### `VETO:NAMES`
 
 This PV is an array of length 32, where element `N` corresponds to a veto mask of `1 << N`. The values are the

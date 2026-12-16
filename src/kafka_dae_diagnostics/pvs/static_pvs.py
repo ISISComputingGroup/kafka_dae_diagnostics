@@ -74,6 +74,7 @@ def static_pv_provider(prefix: str, data: Data) -> StaticProvider:
     static_provider.add(f"{prefix}VETO:RUN:PERCENT", static_pvs.run_veto_percentages)
     static_provider.add(f"{prefix}VETO:RUN:COUNT", static_pvs.run_veto_count)
     static_provider.add(f"{prefix}VETO:ENABLED", static_pvs.enabled_vetos_array)
+    static_provider.add(f"{prefix}VETO:VETOING", static_pvs.vetoing_mask)
     static_provider.add(f"{prefix}VETO:NAMES", static_pvs.veto_names_array)
 
     static_provider.add(f"{prefix}SPECDATA", static_pvs.specdata)
@@ -456,6 +457,14 @@ class StaticPVs:
                 "display.precision": 0,
             },
         )
+        self.vetoing_mask = SharedPV(
+            nt=NTScalar("l", display=True, form=True),
+            initial={
+                "value": data.vetoing_mask,
+                "display.units": "",
+                "display.precision": 0,
+            },
+        )
         self.veto_names_array = SharedPV(
             nt=NTScalar("as", display=True, form=True),
             initial={
@@ -551,6 +560,7 @@ class StaticPVs:
         self.recent_veto_count.post(data.veto_diagnostics.get_recent_veto_count(), timestamp=now)
         self.run_veto_count.post(data.veto_diagnostics.get_run_veto_count(), timestamp=now)
         self.enabled_vetos_array.post(data.enabled_vetos_array, timestamp=now)
+        self.vetoing_mask.post(data.vetoing_mask, timestamp=now)
         self.veto_names_array.post(data.veto_names_array, timestamp=now)
 
         diagnostics_update_lag = now - self._last_update
