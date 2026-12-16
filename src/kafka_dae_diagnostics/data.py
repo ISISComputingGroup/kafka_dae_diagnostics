@@ -241,10 +241,10 @@ class Data:
             or self.monitor_to_us < self.monitor_from_us
         ):
             return 0
-
-        edges_us = self.bin_boundaries / 1000.0
+        monitor_from_ns = self.monitor_from_us * 1000.0
+        monitor_to_ns = self.monitor_to_us * 1000.0
         in_range = np.logical_and(
-            edges_us[:-1] >= self.monitor_from_us, edges_us[1:] <= self.monitor_to_us
+            self.bin_boundaries[:-1] >= monitor_from_ns, self.bin_boundaries[1:] <= monitor_to_ns
         )
 
         # select the current period and monitor spectrum then sum the selected time channels.

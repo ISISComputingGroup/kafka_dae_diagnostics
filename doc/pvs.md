@@ -112,6 +112,9 @@ User-settable lower and upper time-of-flight bounds for integration of the monit
 
 The number of non-vetoed counts in spectrum `MONITORSPECTRUM`, integrated between `MONITORFROM` and `MONITORTO`, in the current period.
 
+This works by selecting bins in the existing histogram array rather than individually histogramming a single spectra, so 
+this shares the number of bins and cannot be sliced up more finely than the diagnostic histogram. 
+
 :::
 
 :::{dropdown} Vetos
