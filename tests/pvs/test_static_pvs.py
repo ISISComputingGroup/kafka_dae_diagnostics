@@ -26,7 +26,10 @@ def test_static_pvs(data: Data):
     pvs.total_events = MagicMock()
     pvs.total_mevents = MagicMock()
     pvs.total_event_megabytes = MagicMock()
-    pvs.update_all(data=data)
+    pvs.monitor_counts = MagicMock()
+    with mock.patch.object(Data, "monitor_counts", new_callable=mock.PropertyMock, return_value=7):
+        pvs.update_all(data=data)
     pvs.total_events.post.assert_called_once_with(5_000_000, timestamp=mock.ANY)
     pvs.total_mevents.post.assert_called_once_with(5, timestamp=mock.ANY)
     pvs.total_event_megabytes.post.assert_called_once_with(321, timestamp=mock.ANY)
+    pvs.monitor_counts.post.assert_called_once_with(7, timestamp=mock.ANY)
