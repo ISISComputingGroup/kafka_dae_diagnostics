@@ -55,6 +55,11 @@ def static_pv_provider(prefix: str, data: Data) -> StaticProvider:
     static_provider.add(f"{prefix}TCB:LINEAR:END", static_pvs.linear_tcb_end)
     static_provider.add(f"{prefix}TCB:LINEAR:NUM", static_pvs.linear_tcb_num)
 
+    static_provider.add(f"{prefix}MONITORSPECTRUM", static_pvs.monitor_spectrum)
+    static_provider.add(f"{prefix}MONITORFROM", static_pvs.monitor_from)
+    static_provider.add(f"{prefix}MONITORTO", static_pvs.monitor_to)
+    static_provider.add(f"{prefix}MONITORCOUNTS", static_pvs.monitor_counts)
+
     static_provider.add(f"{prefix}START_TIME", static_pvs.start_time)
     static_provider.add(f"{prefix}STARTTIME", static_pvs.start_time_str)
 
@@ -332,6 +337,79 @@ class StaticPVs:
                 logger.exception("Failed to change binning num points to %s", value)
                 op.done(error=f"Failed to change binning num points to {value}: {e}")
 
+        self.monitor_spectrum = SharedPV(
+            nt=NTScalar(display=True, form=True),
+            initial={
+                "value": data.monitor_spectrum,
+                "display.precision": 0,
+            },
+        )
+
+        @self.monitor_spectrum.put
+        def monitor_spectrum_put(pv: SharedPV, op: ServerOperation) -> None:  # pragma: no cover
+            value = int(op.value())
+            if value < 0:
+                msg = f"Failed to change monitor spectrum to {value}; must be nonnegative"
+                logger.error(msg)
+                op.done(error=msg)
+                return
+            data.monitor_spectrum = value
+            logger.info("Changed monitor spectrum to %s", value)
+            pv.post(value)
+            op.done()
+
+        self.monitor_from = SharedPV(
+            nt=NTScalar(display=True, form=True),
+            initial={
+                "value": data.monitor_from_us,
+                "display.units": "us",
+                "display.precision": 3,
+            },
+        )
+
+        @self.monitor_from.put
+        def monitor_from_put(pv: SharedPV, op: ServerOperation) -> None:  # pragma: no cover
+            value = op.value()
+            if value < 0:
+                msg = f"Failed to change monitor integration start to {value}; must be nonnegative"
+                logger.error(msg)
+                op.done(error=msg)
+                return
+            data.monitor_from_us = value
+            logger.info("Changed monitor integration start to %s us", value)
+            pv.post(value)
+            op.done()
+
+        self.monitor_to = SharedPV(
+            nt=NTScalar(display=True, form=True),
+            initial={
+                "value": data.monitor_to_us,
+                "display.units": "us",
+                "display.precision": 3,
+            },
+        )
+
+        @self.monitor_to.put
+        def monitor_to_put(pv: SharedPV, op: ServerOperation) -> None:  # pragma: no cover
+            value = op.value()
+            if value < 0:
+                msg = f"Failed to change monitor integration end to {value}; must be nonnegative"
+                logger.error(msg)
+                op.done(error=msg)
+                return
+            data.monitor_to_us = value
+            logger.info("Changed monitor integration end to %s us", value)
+            pv.post(value)
+            op.done()
+
+        self.monitor_counts = SharedPV(
+            nt=NTScalar(display=True, form=True),
+            initial={
+                "value": data.monitor_counts,
+                "display.precision": 0,
+            },
+        )
+
         self.count_rate = SharedPV(
             nt=NTScalar(display=True, form=True),
             initial={
@@ -529,6 +607,11 @@ class StaticPVs:
         self.linear_tcb_start.post(data.linear_tcb_start_us, timestamp=now)
         self.linear_tcb_end.post(data.linear_tcb_end_us, timestamp=now)
         self.linear_tcb_num.post(data.linear_tcb_num, timestamp=now)
+
+        self.monitor_spectrum.post(data.monitor_spectrum, timestamp=now)
+        self.monitor_from.post(data.monitor_from_us, timestamp=now)
+        self.monitor_to.post(data.monitor_to_us, timestamp=now)
+        self.monitor_counts.post(data.monitor_counts, timestamp=now)
 
         self.count_rate.post(data.mev_per_hour, timestamp=now)
         self.start_time.post(data.start_time, timestamp=now)

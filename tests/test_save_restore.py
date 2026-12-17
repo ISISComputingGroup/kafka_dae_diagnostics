@@ -14,6 +14,9 @@ def test_save_load_data(tmp_path: Path) -> None:
         linear_tcb_start_ns=123,
         linear_tcb_end_ns=456,
         linear_tcb_num=789,
+        monitor_spectrum=3,
+        monitor_from_us=10.0,
+        monitor_to_us=20.0,
     )
     save_to_file(data, state_file)
 
@@ -22,6 +25,9 @@ def test_save_load_data(tmp_path: Path) -> None:
         "linear_tcb_start_ns": 123,
         "linear_tcb_end_ns": 456,
         "linear_tcb_num": 789,
+        "monitor_spectrum": 3,
+        "monitor_from_us": 10.0,
+        "monitor_to_us": 20.0,
     }
 
 

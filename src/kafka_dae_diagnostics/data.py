@@ -206,6 +206,50 @@ class Data:
     Takes effect on next run start.
     """
 
+    monitor_spectrum: int = 1
+    """
+    Spectrum number considered to be the "monitor" for the purposes of ``monitor_counts``.
+    """
+
+    monitor_from_us: float = 0.0
+    """
+    Lower time-of-flight bound (microseconds) for integration of the monitor spectrum.
+    """
+
+    monitor_to_us: float = 0.0
+    """
+    Upper time-of-flight bound (microseconds) for integration of the monitor spectrum.
+    """
+
+    @property
+    def monitor_counts(self) -> int:
+        """Integrated counts in the monitor spectrum, for the current period.
+
+        This sums the diagnostic histogram for spectrum ``monitor_spectrum`` over the
+        time-of-flight range ``[monitor_from_us, monitor_to_us]``. The number of bins is specified
+        by ``linear_tcb_num``.
+
+        A bin is included only if its start AND end both lie within the range (inclusive).
+        Partially covered bins at either end are not counted.
+
+        Returns:
+            Number of non-vetoed monitor counts.
+
+        """
+        if (
+            not 0 <= self.monitor_spectrum < self.num_spectra
+            or self.monitor_to_us < self.monitor_from_us
+        ):
+            return 0
+        monitor_from_ns = self.monitor_from_us * 1000.0
+        monitor_to_ns = self.monitor_to_us * 1000.0
+        in_range = np.logical_and(
+            self.bin_boundaries[:-1] >= monitor_from_ns, self.bin_boundaries[1:] <= monitor_to_ns
+        )
+
+        # select the current period and monitor spectrum then sum the selected time channels.
+        return int(self.spectra[self.current_period, self.monitor_spectrum, in_range].sum())
+
     callbacks_lock: threading.RLock = field(default_factory=threading.RLock)
     """
     Lock-object, must be taken when ``spectrum_updaters`` is iterated/mutated.

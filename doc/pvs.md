@@ -98,6 +98,25 @@ The average count rate of the current run, in millions of events per hour.
 This only includes *good* events.
 :::
 
+:::{dropdown} Monitor
+
+### `MONITORSPECTRUM`
+
+User-settable Spectrum number for `MONITORCOUNTS`. Defaults to `1`.
+
+### `MONITORFROM` / `MONITORTO`
+
+User-settable lower and upper time-of-flight bounds for integration of the monitor spectrum.
+
+### `MONITORCOUNTS`
+
+The number of non-vetoed counts in spectrum `MONITORSPECTRUM`, integrated between `MONITORFROM` and `MONITORTO`, in the current period.
+
+This works by selecting bins in the existing histogram array rather than individually histogramming a single spectra, so 
+this shares the number of bins and cannot be sliced up more finely than the diagnostic histogram. 
+
+:::
+
 :::{dropdown} Vetos
 ### `VETO:RECENT:PERCENT`
 

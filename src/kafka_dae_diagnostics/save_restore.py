@@ -12,6 +12,9 @@ logger = logging.getLogger(__name__)
 LINEAR_TCB_START_NS_KEY = "linear_tcb_start_ns"
 LINEAR_TCB_END_NS_KEY = "linear_tcb_end_ns"
 LINEAR_TCB_NUM_KEY = "linear_tcb_num"
+MONITOR_SPECTRUM_KEY = "monitor_spectrum"
+MONITOR_FROM_US_KEY = "monitor_from_us"
+MONITOR_TO_US_KEY = "monitor_to_us"
 
 
 def save_to_file(data: Data, state_file: Path) -> None:
@@ -23,6 +26,9 @@ def save_to_file(data: Data, state_file: Path) -> None:
                     LINEAR_TCB_START_NS_KEY: data.linear_tcb_start_ns,
                     LINEAR_TCB_END_NS_KEY: data.linear_tcb_end_ns,
                     LINEAR_TCB_NUM_KEY: data.linear_tcb_num,
+                    MONITOR_SPECTRUM_KEY: data.monitor_spectrum,
+                    MONITOR_FROM_US_KEY: data.monitor_from_us,
+                    MONITOR_TO_US_KEY: data.monitor_to_us,
                 },
                 f,
                 indent=2,

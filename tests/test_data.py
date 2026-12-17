@@ -219,3 +219,32 @@ def test_beam_current_every_frame_at_same_time():
     # Every frame has the same timestamp. No meaningful rate.
     assert data.beam_current == pytest.approx(0)
     assert data.raw_beam_current == pytest.approx(0)
+
+
+@pytest.mark.parametrize(
+    ("from_us", "to_us", "expected"),
+    [
+        (0.0, 40.0, 1 + 2 + 3 + 4),  # Whole range
+        (10.0, 30.0, 2 + 3),  # Exactly on bin edges
+        (-100.0, 100.0, 1 + 2 + 3 + 4),  # Bounds outside histogram range
+    ],
+)
+def test_monitor_counts(from_us: float, to_us: float, expected: int):
+    spectra = np.zeros((2, 3, 4), dtype=np.float64)
+    spectra[0, 1, :] = [1, 2, 3, 4]
+    spectra[1, 1, :] = 1000  # different period - should not be counted
+    spectra[:, 2, :] = 100  # different spectrum - should not be counted
+    data = Data(
+        spectra=spectra,
+        bin_boundaries=np.array([0, 10_000, 20_000, 30_000, 40_000], dtype=np.int32),
+        monitor_spectrum=1,
+        monitor_from_us=from_us,
+        monitor_to_us=to_us,
+        current_period=0,
+    )
+    assert data.monitor_counts == expected
+
+
+def test_monitor_counts_invalid_spectrum():
+    data = Data(spectra=np.ones((2, 3, 4)), monitor_spectrum=-1)
+    assert data.monitor_counts == 0
